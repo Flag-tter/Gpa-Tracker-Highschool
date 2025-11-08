@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart GPA Tracker</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg-dark: #0f172a;
+            --bg-medium: #1e293b;
+            --bg-light: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --gold: #fbbf24;
+            --silver: #94a3b8;
+            --bronze: #f97316;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, #1a1f3a 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(99, 102, 241, 0.3);
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 1.1em;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--bg-medium);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+        }
+
+        .stat-card h3 {
+            color: var(--text-secondary);
+            font-size: 0.9em;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .stat-value.gold { color: var(--gold); }
+        .stat-value.success { color: var(--success); }
+
+        .rank-badge {
+            display: inline-block;
+            padding: 8px 16px;
+            background: linear-gradient(135deg, var(--gold) 0%, var(--bronze) 100%);
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 12px 24px;
+            background: var(--bg-medium);
+            border: 2px solid transparent;
+            border-radius: 10px;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1em;
+            font-weight: 500;
+        }
+
+        .tab-btn:hover {
+            background: var(--bg-light);
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            border-color: var(--primary-dark);
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+        }
+
+        .tab-content {
+            display: none;
+            background: var(--bg-medium);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            background: var(--bg-light);
+            border: 2px solid transparent;
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 1em;
+            transition: border-color 0.3s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+        }
+
+        .btn-success {
+            background: var(--success);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+        }
+
+        .btn-warning {
+            background: var(--warning);
+        }
+
+        .subject-list {
+            display: grid;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .subject-card {
+            background: var(--bg-light);
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid var(--primary);
+            transition: all 0.3s ease;
+        }
+
+        .subject-card:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .subject-card.grade-a { border-left-color: var(--gold); }
+        .subject-card.grade-b { border-left-color: var(--success); }
+        .subject-card.grade-c { border-left-color: var(--warning); }
+        .subject-card.grade-d { border-left-color: var(--danger); }
+
+        .subject-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .subject-name {
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .subject-grade {
+            font-size: 1.5em;
+            font-weight: bold;
+            padding: 5px 15px;
+            border-radius: 8px;
+            background: var(--bg-dark);
+        }
+
+        .subject-details {
+            color: var(--text-secondary);
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+
+        .subject-actions {
+            margin-top: 15px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 0.85em;
+        }
+
+        .chart-container {
+            background: var(--bg-light);
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 20px;
+            height: 400px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 30px;
+            background: var(--bg-dark);
+            border-radius: 15px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary) 0%, var(--success) 100%);
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .goal-section {
+            background: var(--bg-light);
+            padding: 25px;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
+
+        .simulator-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .quote-box {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            font-style: italic;
+            margin: 20px 0;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .badge-container {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .badge {
+            padding: 10px 20px;
+            background: var(--bg-light);
+            border-radius: 20px;
+            border: 2px solid var(--gold);
+            font-size: 0.9em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .badge.earned {
+            background: linear-gradient(135deg, var(--gold) 0%, var(--bronze) 100%);
+            box-shadow: 0 4px 15px rgba(251, 191, 36, 0.3);
+        }
+
+        .strength-tag {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        .strength-tag.strong {
+            background: var(--success);
+            color: white;
+        }
+
+        .strength-tag.focus {
+            background: var(--warning);
+            color: white;
+        }
+
+        .strength-tag.risk {
+            background: var(--danger);
+            color: white;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-medium);
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .slider-container {
+            margin: 20px 0;
+        }
+
+        .slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: var(--bg-light);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+        }
+
+        .reflection-entry {
+            background: var(--bg-light);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 1.8em;
+            }
+            
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎓 Smart GPA Tracker</h1>
+            <p class="subtitle">High School Edition - Track, Predict, Excel</p>
+        </header>
+
+        <div class="dashboard" id="dashboard">
+            <!-- Dashboard cards will be generated here -->
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('overview')">📊 Overview</button>
+            <button class="tab-btn" onclick="switchTab('subjects')">📚 Subjects</button>
+            <button class="tab-btn" onclick="switchTab('simulator')">🔮 What-If Simulator</button>
+            <button class="tab-btn" onclick="switchTab('trends')">📈 Trends</button>
+            <button class="tab-btn" onclick="switchTab('goals')">🎯 Goals</button>
+            <button class="tab-btn" onclick="switchTab('planner')">📅 Course Planner</button>
+            <button class="tab-btn" onclick="switchTab('reflection')">🧠 Reflections</button>
+            <button class="tab-btn" onclick="switchTab('settings')">⚙️ Settings</button>
+        </div>
+
+        <div id="overview" class="tab-content active">
+            <h2>Academic Overview</h2>
+            <div class="quote-box" id="motivationalQuote">
+                "Success is the sum of small efforts repeated day in and day out."
+            </div>
+            
+            <div class="chart-container">
+                <canvas id="gpaChart"></canvas>
+            </div>
+
+            <h3 style="margin-top: 30px;">Subject Strength Profile</h3>
+            <div class="subject-list" id="strengthProfile">
+                <!-- Strength profile will be generated here -->
+            </div>
+
+            <h3 style="margin-top: 30px;">Your Badges</h3>
+            <div class="badge-container" id="badgeContainer">
+                <!-- Badges will be generated here -->
+            </div>
+        </div>
+
+        <div id="subjects" class="tab-content">
+            <h2>My Subjects</h2>
+            <button class="btn" onclick="openAddSubjectModal()">+ Add New Subject</button>
+            
+            <div class="form-group" style="margin-top: 20px;">
+                <label>Filter by Semester:</label>
+                <select id="semesterFilter" onchange="renderSubjects()">
+                    <option value="all">All Semesters</option>
+                </select>
+            </div>
+
+            <div class="subject-list" id="subjectList">
+                <!-- Subjects will be rendered here -->
+            </div>
+        </div>
+
+        <div id="simulator" class="tab-content">
+            <h2>What-If Simulator</h2>
+            <p style="color: var(--text-secondary); margin-bottom: 20px;">
+                Adjust your grades below to see how they would affect your GPA
+            </p>
+
+            <div class="simulator-grid" id="simulatorGrid">
+                <!-- Simulator controls will be generated here -->
+            </div>
+
+            <div style="margin-top: 30px; padding: 20px; background: var(--bg-light); border-radius: 12px;">
+                <h3>Predicted GPA: <span id="simulatedGPA" style="color: var(--gold);">0.00</span></h3>
+                <p style="color: var(--text-secondary); margin-top: 10px;">
+                    Change from current: <span id="gpaChange">+0.00</span>
+                </p>
+            </div>
+
+            <div class="goal-section">
+                <h3>Goal Calculator</h3>
+                <div class="form-group">
+                    <label>Target GPA:</label>
+                    <input type="number" id="targetGPA" step="0.01" min="0" max="5" placeholder="e.g., 3.9">
+                </div>
+                <button class="btn" onclick="calculateGoal()">Calculate What You Need</button>
+                <div id="goalResult" style="margin-top: 20px;"></div>
+            </div>
+        </div>
+
+        <div id="trends" class="tab-content">
+            <h2>Performance Trends</h2>
+            <div class="chart-container">
+                <canvas id="trendChart"></canvas>
+            </div>
+            
+            <div style="margin-top: 30px; padding: 20px; background: var(--bg-light); border-radius: 12px;">
+                <h3>Stability Analysis</h3>
+                <p id="stabilityScore"></p>
+            </div>
+        </div>
+
+        <div id="goals" class="tab-content">
+            <h2>Academic Goals</h2>
+            
+            <div class="form-group">
+                <label>Set Semester Goal (Target GPA):</label>
+                <input type="number" id="semesterGoal" step="0.01" min="0" max="5" placeholder="e.g., 3.85">
+            </div>
+            <button class="btn" onclick="setSemesterGoal()">Set Goal</button>
+
+            <div id="goalProgress" style="margin-top: 30px;">
+                <!-- Goal progress will be shown here -->
+            </div>
+
+            <h3 style="margin-top: 30px;">Study Suggestions</h3>
+            <div id="studySuggestions" style="padding: 20px; background: var(--bg-light); border-radius: 12px; margin-top: 15px;">
+                <!-- Suggestions will be generated here -->
+            </div>
+        </div>
+
+        <div id="planner" class="tab-content">
+            <h2>Course Planner</h2>
+            <p style="color: var(--text-secondary); margin-bottom: 20px;">
+                Plan future courses and see how they'll impact your GPA
+            </p>
+
+            <button class="btn" onclick="openAddPlannedCourseModal()">+ Add Planned Course</button>
+
+            <div class="subject-list" id="plannedCoursesList" style="margin-top: 20px;">
+                <!-- Planned courses will be shown here -->
+            </div>
+
+            <div style="margin-top: 30px; padding: 20px; background: var(--bg-light); border-radius: 12px;">
+                <h3>Projected Future GPA: <span id="projectedGPA" style="color: var(--gold);">0.00</span></h3>
+            </div>
+        </div>
+
+        <div id="reflection" class="tab-content">
+            <h2>Semester Reflections</h2>
+            
+            <div class="form-group">
+                <label>Select Semester:</label>
+                <select id="reflectionSemester">
+                    <!-- Options will be generated -->
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>What worked this term?</label>
+                <textarea id="reflectionWorked" placeholder="Study habits, time management, etc."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>What made it harder?</label>
+                <textarea id="reflectionHarder" placeholder="Challenges, obstacles, etc."></textarea>
+            </div>
+
+            <div class="form-group">
+                <label>What's your focus next time?</label>
+                <textarea id="reflectionFocus" placeholder="Goals, improvements, etc."></textarea>
+            </div>
+
+            <button class="btn" onclick="saveReflection()">Save Reflection</button>
+
+            <div id="reflectionHistory" style="margin-top: 30px;">
+                <h3>Past Reflections</h3>
+                <div id="reflectionList"></div>
+            </div>
+        </div>
+
+        <div id="settings" class="tab-content">
+            <h2>Settings & Data</h2>
+            
+            <div class="form-group">
+                <label>GPA Scale:</label>
+                <select id="gpaScale" onchange="saveSettings()">
+                    <option value="4.0">4.0 Scale</option>
+                    <option value="5.0">5.0 Scale (Weighted)</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Current Year:</label>
+                <select id="currentYear" onchange="saveSettings()">
+                    <option value="Freshman">Freshman</option>
+                    <option value="Sophomore">Sophomore</option>
+                    <option value="Junior">Junior</option>
+                    <option value="Senior">Senior</option>
+                </select>
+            </div>
+
+            <h3 style="margin-top: 30px;">Data Management</h3>
+            <div style="display: flex; gap: 15px; margin-top: 15px; flex-wrap: wrap;">
+                <button class="btn btn-success" onclick="exportData()">📥 Export Data</button>
+                <button class="btn btn-warning" onclick="importData()">📤 Import Data</button>
+                <button class="btn btn-danger" onclick="resetData()">🗑️ Reset All Data</button>
+            </div>
+            <input type="file" id="importFile" style="display: none;" accept=".json" onchange="handleImport(event)">
+
+            <div style="margin-top: 30px; padding: 20px; background: var(--bg-light); border-radius: 12px;">
+                <h3>About</h3>
+                <p style="color: var(--text-secondary); line-height: 1.6; margin-top: 10px;">
+                    Smart GPA Tracker stores all your data locally in your browser. 
+                    No login required, no data tracking. Export your data regularly to keep a backup.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="addSubjectModal" class="modal">
+        <div class="modal-content">
+            <h2>Add New Subject</h2>
+            <div class="form-group">
+                <label>Subject Name:</label>
+                <input type="text" id="subjectName" placeholder="e.g., Algebra II">
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Grade (%):</label>
+                    <input type="number" id="subjectGrade" min="0" max="100" placeholder="e.g., 95">
+                </div>
+                <div class="form-group">
+                    <label>Credits:</label>
+                    <input type="number" id="subjectCredits" step="0.5" value="1" min="0">
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Semester:</label>
+                    <input type="text" id="subjectSemester" placeholder="e.g., Fall 2024">
+                </div>
+                <div class="form-group">
+                    <label>Type:</label>
+                    <select id="subjectType">
+                        <option value="regular">Regular</option>
+                        <option value="honors">Honors</option>
+                        <option value="ap">AP</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Teacher (optional):</label>
+                <input type="text" id="subjectTeacher" placeholder="e.g., Mr. Smith">
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="btn" onclick="addSubject()">Add Subject</button>
+                <button class="btn btn-danger" onclick="closeModal('addSubjectModal')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="addPlannedCourseModal" class="modal">
+        <div class="modal-content">
+            <h2>Add Planned Course</h2>
+            <div class="form-group">
+                <label>Course Name:</label>
+                <input type="text" id="plannedCourseName" placeholder="e.g., AP Chemistry">
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label>Expected Grade (%):</label>
+                    <input type="number" id="plannedCourseGrade" min="0" max="100" placeholder="e.g., 88">
+                </div>
+                <div class="form-group">
+                    <label>Credits:</label>
+                    <input type="number" id="plannedCourseCredits" step="0.5" value="1" min="0">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Type:</label>
+                <select id="plannedCourseType">
+                    <option value="regular">Regular</option>
+                    <option value="honors">Honors</option>
+                    <option value="ap">AP</option>
+                </select>
+            </div>
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="btn" onclick="addPlannedCourse()">Add Course</button>
+                <button class="btn btn-danger" onclick="closeModal('addPlannedCourseModal')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Data Storage
+        let appData = {
+            subjects: [],
+            plannedCourses: [],
+            reflections: [],
+            settings: {
+                gpaScale: '4.0',
+                currentYear: 'Freshman'
+            },
+            goals: {
+                semesterGoal: null,
+                badges: []
+            }
+        };
+
+        const motivationalQuotes = [
+            "Success is the sum of small efforts repeated day in and day out.",
+            "Excellence is not a destination; it is a continuous journey that never ends.",
+            "The expert in anything was once a beginner.",
+            "Education is the passport to the future.",
+            "Your future is created by what you do today, not tomorrow.",
+            "Success doesn't just find you. You have to go out and get it.",
+            "Don't watch the clock; do what it does. Keep going.",
+            "The beautiful thing about learning is that no one can take it away from you."
+        ];
+
+        // Initialize App
+        function init() {
+            loadData();
+            renderDashboard();
+            renderSubjects();
+            renderSimulator();
+            renderTrends();
+            renderGoals();
+            renderPlannedCourses();
+            renderReflections();
+            loadSettings();
+            updateQuote();
+            populateSemesterFilters();
+        }
+
+        // Data Management
+        function loadData() {
+            const saved = localStorage.getItem('gpaTrackerData');
+            if (saved) {
+                appData = JSON.parse(saved);
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('gpaTrackerData', JSON.stringify(appData));
+        }
+
+        // GPA Calculations
+        function gradeToPoints(grade, type, scale) {
+            let basePoints;
+            if (grade >= 93) basePoints = 4.0;
+            else if (grade >= 90) basePoints = 3.7;
+            else if (grade >= 87) basePoints = 3.3;
+            else if (grade >= 83) basePoints = 3.0;
+            else if (grade >= 80) basePoints = 2.7;
+            else if (grade >= 77) basePoints = 2.3;
+            else if (grade >= 73) basePoints = 2.0;
+            else if (grade >= 70) basePoints = 1.7;
+            else if (grade >= 67) basePoints = 1.3;
+            else if (grade >= 65) basePoints = 1.0;
+            else basePoints = 0.0;
+
+            if (scale === '5.0' && (type === 'ap' || type === 'honors')) {
+                basePoints += 1.0;
+            }
+
+            return Math.min(basePoints, parseFloat(scale));
+        }
+
+        function calculateGPA(subjects = appData.subjects) {
+            if (subjects.length === 0) return 0;
+            
+            let totalPoints = 0;
+            let totalCredits = 0;
+
+            subjects.forEach(subject => {
+                const points = gradeToPoints(subject.grade, subject.type, appData.settings.gpaScale);
+                totalPoints += points * subject.credits;
+                totalCredits += subject.credits;
+            });
+
+            return totalCredits > 0 ? (totalPoints / totalCredits).toFixed(2) : 0;
+        }
+
+        function getLetterGrade(grade) {
+            if (grade >= 93) return 'A';
+            if (grade >= 90) return 'A-';
+            if (grade >= 87) return 'B+';
+            if (grade >= 83) return 'B';
+            if (grade >= 80) return 'B-';
+            if (grade >= 77) return 'C+';
+            if (grade >= 73) return 'C';
+            if (grade >= 70) return 'C-';
+            if (grade >= 67) return 'D+';
+            if (grade >= 65) return 'D';
+            return 'F';
+        }
+
+        function getGradeClass(grade) {
+            if (grade >= 90) return 'grade-a';
+            if (grade >= 80) return 'grade-b';
+            if (grade >= 70) return 'grade-c';
+            return 'grade-d';
+        }
+
+        // Dashboard Rendering
+        function renderDashboard() {
+            const gpa = calculateGPA();
+            const avgGrade = appData.subjects.length > 0 
+                ? (appData.subjects.reduce((sum, s) => sum + s.grade, 0) / appData.subjects.length).toFixed(1)
+                : 0;
+            const rank = getRank(gpa);
+            const totalCredits = appData.subjects.reduce((sum, s) => sum + s.credits, 0);
+
+            document.getElementById('dashboard').innerHTML = `
+                <div class="stat-card">
+                    <h3>Current GPA</h3>
+                    <div class="stat-value gold">${gpa}</div>
+                    <div class="rank-badge">${rank}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Average Grade</h3>
+                    <div class="stat-value success">${avgGrade}%</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Total Credits</h3>
+                    <div class="stat-value">${totalCredits}</div>
+                </div>
+                <div class="stat-card">
+                    <h3>Subjects Tracked</h3>
+                    <div class="stat-value">${appData.subjects.length}</div>
+                </div>
+            `;
+
+            renderStrengthProfile();
+            renderBadges();
+        }
+
+        function getRank(gpa) {
+            if (gpa >= 3.9) return '🏆 Elite Scholar';
+            if (gpa >= 3.7) return '⭐ Honors Student';
+            if (gpa >= 3.5) return '📚 Scholar II';
+            if (gpa >= 3.0) return '📖 Scholar I';
+            return '🎯 Rising Scholar';
+        }
+
+        function renderStrengthProfile() {
+            if (appData.subjects.length === 0) {
+                document.getElementById('strengthProfile').innerHTML = '<p style="color: var(--text-secondary);">Add subjects to see your strength profile</p>';
+                return;
+            }
+
+            const sorted = [...appData.subjects].sort((a, b) => b.grade - a.grade);
+            const html = sorted.map(subject => {
+                const tag = subject.grade >= 90 ? 'strong' : subject.grade >= 80 ? 'focus' : 'risk';
+                const tagText = subject.grade >= 90 ? 'Strong' : subject.grade >= 80 ? 'Needs Focus' : 'At Risk';
+                
+                return `
+                    <div class="subject-card ${getGradeClass(subject.grade)}">
+                        <div class="subject-header">
+                            <div class="subject-name">${subject.name}</div>
+                            <div class="subject-grade">${getLetterGrade(subject.grade)}</div>
+                        </div>
+                        <div class="subject-details">
+                            ${subject.grade}% • ${subject.credits} credits • ${subject.semester}
+                            <span class="strength-tag ${tag}">${tagText}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('strengthProfile').innerHTML = html;
+        }
+
+        function renderBadges() {
+            const badges = [
+                { id: 'straightA', name: '🏅 Straight A Semester', earned: checkStraightA() },
+                { id: 'improved', name: '📈 Most Improved', earned: checkImproved() },
+                { id: 'consistent', name: '⭐ Honor Roll Consistency', earned: checkConsistent() },
+                { id: 'highGPA', name: '🎓 4.0+ GPA', earned: parseFloat(calculateGPA()) >= 4.0 }
+            ];
+
+            const html = badges.map(badge => `
+                <div class="badge ${badge.earned ? 'earned' : ''}">
+                    ${badge.name}
+                </div>
+            `).join('');
+
+            document.getElementById('badgeContainer').innerHTML = html;
+        }
+
+        function checkStraightA() {
+            return appData.subjects.length > 0 && appData.subjects.every(s => s.grade >= 90);
+        }
+
+        function checkImproved() {
+            // Check if average grade improved from previous semester
+            return false; // Simplified for now
+        }
+
+        function checkConsistent() {
+            return appData.subjects.length >= 5 && calculateGPA() >= 3.5;
+        }
+
+        // Subject Management
+        function openAddSubjectModal() {
+            document.getElementById('addSubjectModal').classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        function addSubject() {
+            const name = document.getElementById('subjectName').value;
+            const grade = parseFloat(document.getElementById('subjectGrade').value);
+            const credits = parseFloat(document.getElementById('subjectCredits').value);
+            const semester = document.getElementById('subjectSemester').value;
+            const type = document.getElementById('subjectType').value;
+            const teacher = document.getElementById('subjectTeacher').value;
+
+            if (!name || !grade || !credits || !semester) {
+                alert('Please fill in all required fields');
+                return;
+            }
+
+            appData.subjects.push({
+                id: Date.now(),
+                name,
+                grade,
+                credits,
+                semester,
+                type,
+                teacher
+            });
+
+            saveData();
+            renderDashboard();
+            renderSubjects();
+            renderSimulator();
+            renderTrends();
+            populateSemesterFilters();
+            closeModal('addSubjectModal');
+            
+            // Clear form
+            document.getElementById('subjectName').value = '';
+            document.getElementById('subjectGrade').value = '';
+            document.getElementById('subjectCredits').value = '1';
+            document.getElementById('subjectSemester').value = '';
+            document.getElementById('subjectTeacher').value = '';
+        }
+
+        function deleteSubject(id) {
+            if (confirm('Are you sure you want to delete this subject?')) {
+                appData.subjects = appData.subjects.filter(s => s.id !== id);
+                saveData();
+                renderDashboard();
+                renderSubjects();
+                renderSimulator();
+                renderTrends();
+            }
+        }
+
+        function renderSubjects() {
+            const filter = document.getElementById('semesterFilter').value;
+            const subjects = filter === 'all' 
+                ? appData.subjects 
+                : appData.subjects.filter(s => s.semester === filter);
+
+            if (subjects.length === 0) {
+                document.getElementById('subjectList').innerHTML = '<p style="color: var(--text-secondary);">No subjects found. Add your first subject!</p>';
+                return;
+            }
+
+            const html = subjects.map(subject => `
+                <div class="subject-card ${getGradeClass(subject.grade)}">
+                    <div class="subject-header">
+                        <div class="subject-name">${subject.name}</div>
+                        <div class="subject-grade">${getLetterGrade(subject.grade)} (${subject.grade}%)</div>
+                    </div>
+                    <div class="subject-details">
+                        ${subject.credits} credits • ${subject.semester} • ${subject.type.toUpperCase()}
+                        ${subject.teacher ? `• ${subject.teacher}` : ''}
+                    </div>
+                    <div class="subject-actions">
+                        <button class="btn btn-small btn-danger" onclick="deleteSubject(${subject.id})">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('subjectList').innerHTML = html;
+        }
+
+        function populateSemesterFilters() {
+            const semesters = [...new Set(appData.subjects.map(s => s.semester))];
+            const filterSelect = document.getElementById('semesterFilter');
+            const reflectionSelect = document.getElementById('reflectionSemester');
+            
+            const options = semesters.map(sem => `<option value="${sem}">${sem}</option>`).join('');
+            
+            filterSelect.innerHTML = '<option value="all">All Semesters</option>' + options;
+            reflectionSelect.innerHTML = options;
+        }
+
+        // Simulator
+        function renderSimulator() {
+            if (appData.subjects.length === 0) {
+                document.getElementById('simulatorGrid').innerHTML = '<p style="color: var(--text-secondary);">Add subjects to use the simulator</p>';
+                return;
+            }
+
+            const html = appData.subjects.map(subject => `
+                <div style="padding: 15px; background: var(--bg-light); border-radius: 10px;">
+                    <div style="font-weight: bold; margin-bottom: 10px;">${subject.name}</div>
+                    <div style="color: var(--text-secondary); font-size: 0.9em; margin-bottom: 8px;">
+                        Current: ${subject.grade}%
+                    </div>
+                    <input type="range" class="slider" min="0" max="100" value="${subject.grade}" 
+                           oninput="updateSimulation(${subject.id}, this.value)">
+                    <div style="text-align: center; margin-top: 5px; font-weight: bold;" id="sim-${subject.id}">
+                        ${subject.grade}%
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('simulatorGrid').innerHTML = html;
+            updateSimulatedGPA();
+        }
+
+        function updateSimulation(id, value) {
+            document.getElementById(`sim-${id}`).textContent = value + '%';
+            updateSimulatedGPA();
+        }
+
+        function updateSimulatedGPA() {
+            const simulatedSubjects = appData.subjects.map(subject => {
+                const slider = document.querySelector(`input[oninput*="${subject.id}"]`);
+                return {
+                    ...subject,
+                    grade: slider ? parseFloat(slider.value) : subject.grade
+                };
+            });
+
+            const simGPA = calculateGPA(simulatedSubjects);
+            const currentGPA = calculateGPA();
+            const change = (simGPA - currentGPA).toFixed(2);
+            
+            document.getElementById('simulatedGPA').textContent = simGPA;
+            document.getElementById('gpaChange').textContent = 
+                (change >= 0 ? '+' : '') + change;
+            document.getElementById('gpaChange').style.color = 
+                change >= 0 ? 'var(--success)' : 'var(--danger)';
+        }
+
+        function calculateGoal() {
+            const target = parseFloat(document.getElementById('targetGPA').value);
+            const current = parseFloat(calculateGPA());
+            
+            if (!target) {
+                alert('Please enter a target GPA');
+                return;
+            }
+
+            let result = '';
+            if (target <= current) {
+                result = `<p style="color: var(--success);">Great news! You've already reached your target GPA of ${target}. Your current GPA is ${current}.</p>`;
+            } else {
+                const neededImprovement = ((target - current) * 100 / target * 10).toFixed(1);
+                result = `
+                    <p style="color: var(--warning);">To reach your target GPA of ${target}, you need to improve your average grades.</p>
+                    <p style="margin-top: 10px;">Current GPA: ${current}</p>
+                    <p>Target GPA: ${target}</p>
+                    <p style="margin-top: 10px; color: var(--text-secondary);">
+                        Focus on raising your lowest-performing subjects. Improving grades by even 5-10% in your weakest areas can make a significant impact.
+                    </p>
+                `;
+            }
+
+            document.getElementById('goalResult').innerHTML = result;
+        }
+
+        // Trends
+        function renderTrends() {
+            const ctx = document.getElementById('trendChart');
+            if (!ctx) return;
+
+            // Group by semester
+            const semesters = [...new Set(appData.subjects.map(s => s.semester))];
+            const gpaData = semesters.map(sem => {
+                const subjects = appData.subjects.filter(s => s.semester === sem);
+                return calculateGPA(subjects);
+            });
+
+            if (window.trendChart && typeof window.trendChart.destroy === 'function') {
+                window.trendChart.destroy();
+            }
+            
+            window.trendChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: semesters,
+                    datasets: [{
+                        label: 'GPA Trend',
+                        data: gpaData,
+                        borderColor: '#6366f1',
+                        backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: parseFloat(appData.settings.gpaScale)
+                        }
+                    }
+                }
+            });
+
+            // Stability score
+            if (gpaData.length > 1) {
+                const variance = gpaData.reduce((sum, val, i, arr) => {
+                    if (i === 0) return 0;
+                    return sum + Math.abs(val - arr[i-1]);
+                }, 0) / (gpaData.length - 1);
+                
+                const stability = variance < 0.1 ? 'Very Stable' : variance < 0.3 ? 'Stable' : 'Variable';
+                document.getElementById('stabilityScore').innerHTML = `
+                    Your GPA stability: <strong>${stability}</strong><br>
+                    <span style="color: var(--text-secondary);">Average change between semesters: ${variance.toFixed(2)}</span>
+                `;
+            }
+        }
+
+        // Goals
+        function setSemesterGoal() {
+            const goal = parseFloat(document.getElementById('semesterGoal').value);
+            if (!goal) {
+                alert('Please enter a goal GPA');
+                return;
+            }
+
+            appData.goals.semesterGoal = goal;
+            saveData();
+            renderGoals();
+        }
+
+        function renderGoals() {
+            const goal = appData.goals.semesterGoal;
+            const current = parseFloat(calculateGPA());
+
+            if (goal) {
+                const progress = Math.min((current / goal) * 100, 100);
+                document.getElementById('goalProgress').innerHTML = `
+                    <div style="padding: 20px; background: var(--bg-light); border-radius: 12px;">
+                        <h3>Semester Goal: ${goal}</h3>
+                        <p style="color: var(--text-secondary); margin: 10px 0;">Current GPA: ${current}</p>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: ${progress}%">
+                                ${progress.toFixed(0)}%
+                            </div>
+                        </div>
+                        ${current >= goal ? '<p style="color: var(--success); margin-top: 15px; font-weight: bold;">🎉 Goal Achieved!</p>' : ''}
+                    </div>
+                `;
+            } else {
+                document.getElementById('goalProgress').innerHTML = '<p style="color: var(--text-secondary);">Set a goal to track your progress</p>';
+            }
+
+            // Study suggestions
+            renderStudySuggestions();
+        }
+
+        function renderStudySuggestions() {
+            if (appData.subjects.length === 0) {
+                document.getElementById('studySuggestions').innerHTML = '<p style="color: var(--text-secondary);">Add subjects to get personalized suggestions</p>';
+                return;
+            }
+
+            const lowest = [...appData.subjects].sort((a, b) => a.grade - b.grade)[0];
+            const suggestions = [];
+
+            if (lowest.grade < 80) {
+                suggestions.push(`📚 Focus on <strong>${lowest.name}</strong> - Consider spending 20-30 extra minutes daily on this subject.`);
+            }
+
+            if (appData.subjects.every(s => s.grade >= 85)) {
+                suggestions.push(`✨ Excellent work! Your study pattern is working well. Maintain this consistency.`);
+            }
+
+            const gpa = parseFloat(calculateGPA());
+            if (gpa >= 3.5 && gpa < 3.8) {
+                suggestions.push(`🎯 You're close to honors level! Push your weaker subjects to raise your GPA.`);
+            }
+
+            document.getElementById('studySuggestions').innerHTML = suggestions.length > 0 
+                ? suggestions.map(s => `<p style="margin-bottom: 10px;">${s}</p>`).join('')
+                : '<p style="color: var(--text-secondary);">Keep up the good work!</p>';
+        }
+
+        // Course Planner
+        function openAddPlannedCourseModal() {
+            document.getElementById('addPlannedCourseModal').classList.add('active');
+        }
+
+        function addPlannedCourse() {
+            const name = document.getElementById('plannedCourseName').value;
+            const grade = parseFloat(document.getElementById('plannedCourseGrade').value);
+            const credits = parseFloat(document.getElementById('plannedCourseCredits').value);
+            const type = document.getElementById('plannedCourseType').value;
+
+            if (!name || !grade || !credits) {
+                alert('Please fill in all fields');
+                return;
+            }
+
+            appData.plannedCourses.push({
+                id: Date.now(),
+                name,
+                grade,
+                credits,
+                type
+            });
+
+            saveData();
+            renderPlannedCourses();
+            closeModal('addPlannedCourseModal');
+            
+            document.getElementById('plannedCourseName').value = '';
+            document.getElementById('plannedCourseGrade').value = '';
+            document.getElementById('plannedCourseCredits').value = '1';
+        }
+
+        function deletePlannedCourse(id) {
+            appData.plannedCourses = appData.plannedCourses.filter(c => c.id !== id);
+            saveData();
+            renderPlannedCourses();
+        }
+
+        function renderPlannedCourses() {
+            if (appData.plannedCourses.length === 0) {
+                document.getElementById('plannedCoursesList').innerHTML = '<p style="color: var(--text-secondary);">No planned courses yet</p>';
+                document.getElementById('projectedGPA').textContent = calculateGPA();
+                return;
+            }
+
+            const html = appData.plannedCourses.map(course => `
+                <div class="subject-card">
+                    <div class="subject-header">
+                        <div class="subject-name">${course.name} (Planned)</div>
+                        <div class="subject-grade">~${getLetterGrade(course.grade)}</div>
+                    </div>
+                    <div class="subject-details">
+                        Expected: ${course.grade}% • ${course.credits} credits • ${course.type.toUpperCase()}
+                    </div>
+                    <div class="subject-actions">
+                        <button class="btn btn-small btn-danger" onclick="deletePlannedCourse(${course.id})">Remove</button>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('plannedCoursesList').innerHTML = html;
+
+            // Calculate projected GPA
+            const allCourses = [...appData.subjects, ...appData.plannedCourses];
+            const projected = calculateGPA(allCourses);
+            document.getElementById('projectedGPA').textContent = projected;
+        }
+
+        // Reflections
+        function saveReflection() {
+            const semester = document.getElementById('reflectionSemester').value;
+            const worked = document.getElementById('reflectionWorked').value;
+            const harder = document.getElementById('reflectionHarder').value;
+            const focus = document.getElementById('reflectionFocus').value;
+
+            if (!semester || !worked || !harder || !focus) {
+                alert('Please fill in all reflection fields');
+                return;
+            }
+
+            const existing = appData.reflections.findIndex(r => r.semester === semester);
+            const reflection = { semester, worked, harder, focus, date: new Date().toISOString() };
+
+            if (existing >= 0) {
+                appData.reflections[existing] = reflection;
+            } else {
+                appData.reflections.push(reflection);
+            }
+
+            saveData();
+            renderReflections();
+            alert('Reflection saved!');
+        }
+
+        function renderReflections() {
+            if (appData.reflections.length === 0) {
+                document.getElementById('reflectionList').innerHTML = '<p style="color: var(--text-secondary);">No reflections yet</p>';
+                return;
+            }
+
+            const html = appData.reflections.map(r => `
+                <div class="reflection-entry">
+                    <h4>${r.semester}</h4>
+                    <p style="margin-top: 10px;"><strong>What worked:</strong> ${r.worked}</p>
+                    <p style="margin-top: 10px;"><strong>Challenges:</strong> ${r.harder}</p>
+                    <p style="margin-top: 10px;"><strong>Focus:</strong> ${r.focus}</p>
+                    <p style="color: var(--text-secondary); font-size: 0.85em; margin-top: 10px;">
+                        ${new Date(r.date).toLocaleDateString()}
+                    </p>
+                </div>
+            `).join('');
+
+            document.getElementById('reflectionList').innerHTML = html;
+        }
+
+        // Settings
+        function loadSettings() {
+            document.getElementById('gpaScale').value = appData.settings.gpaScale;
+            document.getElementById('currentYear').value = appData.settings.currentYear;
+        }
+
+        function saveSettings() {
+            appData.settings.gpaScale = document.getElementById('gpaScale').value;
+            appData.settings.currentYear = document.getElementById('currentYear').value;
+            saveData();
+            renderDashboard();
+            renderTrends();
+        }
+
+        function exportData() {
+            const dataStr = JSON.stringify(appData, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `gpa-tracker-backup-${new Date().toISOString().split('T')[0]}.json`;
+            link.click();
+        }
+
+        function importData() {
+            document.getElementById('importFile').click();
+        }
+
+        function handleImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    appData = JSON.parse(e.target.result);
+                    saveData();
+                    init();
+                    alert('Data imported successfully!');
+                } catch (error) {
+                    alert('Error importing data. Please check the file format.');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetData() {
+            if (confirm('Are you sure you want to reset all data? This cannot be undone.')) {
+                localStorage.removeItem('gpaTrackerData');
+                appData = {
+                    subjects: [],
+                    plannedCourses: [],
+                    reflections: [],
+                    settings: { gpaScale: '4.0', currentYear: 'Freshman' },
+                    goals: { semesterGoal: null, badges: [] }
+                };
+                init();
+                alert('All data has been reset');
+            }
+        }
+
+        // Tab Navigation
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+
+            if (tabName === 'overview') {
+                renderOverviewChart();
+            }
+        }
+
+        function renderOverviewChart() {
+            const ctx = document.getElementById('gpaChart');
+            if (!ctx) return;
+
+            const semesters = [...new Set(appData.subjects.map(s => s.semester))];
+            const gpaData = semesters.map(sem => {
+                const subjects = appData.subjects.filter(s => s.semester === sem);
+                return calculateGPA(subjects);
+            });
+
+            if (window.gpaChart && typeof window.gpaChart.destroy === 'function') {
+                window.gpaChart.destroy();
+            }
+            
+            if (semesters.length === 0) {
+                const context = ctx.getContext('2d');
+                if (context) {
+                    context.clearRect(0, 0, ctx.width, ctx.height);
+                }
+                return;
+            }
+
+            window.gpaChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: semesters,
+                    datasets: [{
+                        label: 'GPA by Semester',
+                        data: gpaData,
+                        backgroundColor: 'rgba(99, 102, 241, 0.7)',
+                        borderColor: '#6366f1',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: parseFloat(appData.settings.gpaScale),
+                            ticks: { color: '#cbd5e1' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        },
+                        x: {
+                            ticks: { color: '#cbd5e1' },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateQuote() {
+            const quote = motivationalQuotes[Math.floor(Math.random() * motivationalQuotes.length)];
+            document.getElementById('motivationalQuote').textContent = `"${quote}"`;
+        }
+
+        // Initialize on load
+        window.onload = init;
+    </script>
+</body>
+</html>
